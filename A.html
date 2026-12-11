@@ -1,0 +1,152 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ペン・接触履歴テスト</title><style>*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:system-ui,-apple-system,sans-serif;color:#263e36;background:#f9faf6}body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}header{flex:none;padding:8px 10px;background:#fff;border-bottom:1px solid #c6d1c9}h1{font-size:18px;margin:0 0 6px}h1 small{font-size:11px;font-weight:400}.settings,.actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.settings{margin-bottom:6px}label{font-size:13px;display:flex;gap:4px;align-items:center}select,button{font:inherit;border:1px solid #a7bbae;border-radius:7px;background:#fff;color:inherit;min-height:34px;padding:3px 8px}select{max-width:100%;font-size:13px}button{font-size:13px;white-space:nowrap;touch-action:manipulation}button:disabled{opacity:.45}#start{background:#e4f0e1}#stop{background:#fff0e8}.status{display:flex;justify-content:space-between;gap:8px;min-height:25px;align-items:center;font-size:13px}#elapsed{font-variant-numeric:tabular-nums;white-space:nowrap}.instruction{height:38px;margin:0;font-size:15px;line-height:19px;overflow:hidden;font-weight:650}.counts{display:flex;gap:12px;font-size:12px;height:19px;font-variant-numeric:tabular-nums}.counts b{display:inline-block;min-width:3ch}main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#eaf0e7;position:relative;overflow:hidden}.rest{flex:1;align-self:stretch;display:flex;justify-content:center;align-items:center;min-width:35px;text-align:center;color:#667c68;font-size:12px}.rest span{pointer-events:none}.square{position:relative;flex:none;width:min(64vw,55dvh,520px);aspect-ratio:1;max-height:100%;border:2px solid #7e9987;border-radius:9px;background:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.square:before,.square:after{content:"";position:absolute;pointer-events:none;opacity:.35}.square:before{left:50%;top:0;bottom:0;border-left:1px dashed #758c92}.square:after{top:50%;left:0;right:0;border-top:1px dashed #758c92}.model{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(50vw,43dvh,400px);color:#d5ddd6;pointer-events:none}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}body.block-background main{touch-action:none}footer{flex:none;padding:5px 10px;font-size:11px;display:flex;gap:6px 14px;flex-wrap:wrap;background:#fff}#result{flex:1;min-width:180px}a{color:#246c70}@media(orientation:landscape) and (max-height:550px){header{padding:3px 8px}h1{font-size:14px;margin:0 0 3px}.settings{display:inline-flex;margin:0 8px 0 0}.actions{display:inline-flex}.instruction{height:20px;font-size:13px;line-height:20px}.square{width:min(40vw,50dvh)}.model{font-size:min(32vw,40dvh)}button,select{min-height:30px}footer{padding:2px 8px}.status{min-height:20px}}
+/* Status and result changes never resize the writing area. */
+footer{height:48px;min-height:48px;max-height:48px;overflow:auto;touch-action:pan-y}
+#square{position:relative;flex:none;width:min(64vw,55dvh,520px);aspect-ratio:1;max-height:100%;border:2px solid #7e9987;border-radius:9px;background:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#square:before,#square:after{content:"";position:absolute;pointer-events:none;opacity:.35}#square:before{left:50%;top:0;bottom:0;border-left:1px dashed #758c92}#square:after{top:50%;left:0;right:0;border-top:1px dashed #758c92}
+.status{height:30px}.status strong{flex:1;min-width:0}#sync{width:62px;height:26px;text-align:center;line-height:26px;border:1px solid #b8c7be;background:#eee;flex:none;font-size:13px;font-weight:bold}#sync.countdown{background:#ffdf77}#sync.running{background:#b2edb4}#instruction{height:40px;line-height:20px;margin:0;font-size:14px;font-weight:650;overflow:hidden}.counts{gap:10px}.counts b{min-width:4ch}body.block-background{touch-action:none}button#mark{background:#fff2d5}
+@media(orientation:landscape) and (max-height:550px){#square{width:min(40vw,47dvh)}#instruction{height:20px;font-size:12px}.status{height:27px}#sync{height:23px;line-height:23px}.settings,.actions{display:flex}.settings{margin-bottom:3px}}
+</style></head><body data-diagnostic-policy="app" data-diagnostic-build="pen-contact-1.3.1-20261212">
+<header><h1>ペン・接触履歴テスト <small id="appVersion">1.3.1</small></h1>
+<div class="settings"><label>受信 <select id="preset"><option value="touch-only">Touchのみ</option><option value="pointer-only">Pointerのみ</option><option value="pointer-capture">Pointer＋明示Capture</option></select></label><label>操作制限 <select id="gestures" disabled><option value="app" selected>①これまでの制限</option><option value="early">②背景を最初から抑止</option></select></label><label>入力 <select id="input"><option value="auto">指・ペン</option><option value="pen">ペン専用</option></select></label></div>
+<div class="actions"><button id="start">３分の記録を開始</button><button id="stop" disabled>停止</button><button id="save" disabled>診断を保存</button><button id="mark" disabled>反応なしの印</button><button id="clear">筆跡を消す</button></div>
+<div class="status"><strong id="status" role="status">準備できました</strong><span id="elapsed">0.0 / 180秒</span><span id="sync" aria-label="動画との同期合図">待機</span></div>
+<p id="instruction">手元を別の端末で撮影し、開始ボタンを押してください。</p>
+<div class="counts"><span>ペン通知 <b id="penCount">0</b></span><span>線あり <b id="lineCount">0</b></span><span>点のみ等 <b id="shortCount">0</b></span><span>印 <b id="markCount">0</b></span></div>
+</header>
+<main id="surface"><div class="rest left"><span>左手を置く場所</span></div><div id="square"><span class="model" aria-hidden="true">あ</span><canvas id="ink" aria-label="自由に書くマス"></canvas></div><div class="rest right"><span>右手の小指付近を<br>置く場所</span></div></main>
+<footer><span>青：ペン　橙：指</span><span id="result">線の有無と接触の履歴を記録します。</span></footer>
+<script>(function(root){
+'use strict';
+class PenDiagnostic {
+ constructor(options={}){this.options={penOnly:false,earlyEnd:false,...options};this.active=null;this.lastPen=-Infinity;this.decisions={};this.callbacks={};}
+ configure(options){this.options={...this.options,...options};}
+ decision(action,reason,event,extra={}){this.decisions[action]=(this.decisions[action]||0)+1;this.callbacks.log?.({action,reason,pointerId:event?.pointerId,pointerType:event?.pointerType,inputSource:event?.inputSource||'pointer',...extra});}
+ cancel(reason,event,now){if(!this.active)return;const old=this.active;this.active=null;if(old.type==='pen')this.lastPen=now;this.callbacks.cancel?.(old,reason);this.decision('cancel',reason,event,{activeId:old.id,activeType:old.type});}
+ handle(event,inSquare,now,samples=[]){
+  const type=event.pointerType||'touch';
+  if(event.type==='pointerdown'){
+   if(!inSquare)return this.decision('ignore','outside-square',event);
+   if(this.options.penOnly&&type==='touch')return this.decision('reject','pen-only',event);
+   if(type==='mouse'&&event.button!==0)return this.decision('reject','mouse-button',event);
+   if(this.active){if(type==='pen'&&this.active.type==='touch')this.cancel('pen-takes-priority',event,now);else return this.decision('reject','another-pointer-active',event,{activeId:this.active.id,activeType:this.active.type});}
+   if(type==='touch'&&now-this.lastPen<350)return this.decision('reject','recent-pen-350ms',event);
+   this.active={id:event.pointerId,type,hadContact:type==='pen'&&(event.buttons===1||event.pressure>0)};
+   this.decision('accept','stroke-start',event);this.callbacks.begin?.(event);return;
+  }
+  if(!this.active||event.pointerId!==this.active.id)return;
+  if(event.type==='pointercancel'){this.cancel(event.inputSource==='touch'?'browser-touchcancel':'browser-pointercancel',event,now);return;}
+  if(event.type==='pointermove'){
+   const hover=this.active.type==='pen'&&event.buttons===0&&event.pressure===0;
+   const batchContact=samples.some(p=>p.buttons===1||p.pressure>0);
+   if(this.options.earlyEnd&&hover&&!batchContact&&this.active.hadContact){this.finish(event,now,false,'zero-contact-early-end');return;}
+   if(this.active.type==='pen'&&(event.buttons===1||event.pressure>0||batchContact))this.active.hadContact=true;
+   if(!hover){this.callbacks.points?.([...samples,event]);this.decision('draw','stroke-move',event);}
+   else this.decision('hold','zero-contact-move',event);
+  }
+  if(event.type==='pointerup')this.finish(event,now,true,'pointerup');
+ }
+ finish(event,now,includeEnd,reason){const active=this.active;if(!active)return;if(includeEnd)this.callbacks.points?.([event]);this.active=null;if(active.type==='pen')this.lastPen=now;this.callbacks.end?.(active);this.decision('finish',reason,event);}
+}
+root.PenDiagnostic=PenDiagnostic;if(typeof module!=='undefined')module.exports=PenDiagnostic;
+})(globalThis);
+</script><script>/* Observed contact history: cancellation never means a physical hand was lifted. */
+(function(root){
+'use strict';
+class ContactHistory {
+ constructor(){this.contacts=new Map();this.total=0;}
+ observe(source,event,contacts,t,zone){
+  const start=/down$|start$/.test(event),end=/up$|end$/.test(event),cancel=/cancel$/.test(event);
+  for(const p of contacts){const key=source+':'+p.id;let c=this.contacts.get(key);
+   if(start||!c){c={key,observation:++this.total,id:p.id,source,type:p.type||'unknown',startT:start?t:null,firstObservedT:t,startObserved:start,startZone:p.zone||zone,status:'observed',physicalContact:'unknown',maxReportedArea:0};this.contacts.set(key,c);}
+   for(const name of ['x','y','force','radiusX','radiusY','width','height'])if(Number.isFinite(p[name]))c[name]=p[name];
+   c.lastT=t;if(event!=='touchsnapshot')c.lastChangedT=t;c.zone=p.zone||zone;
+   // This is a browser-reported geometric proxy, not measured palm area.
+   const area=Number.isFinite(c.radiusX)&&Number.isFinite(c.radiusY)?Math.PI*c.radiusX*c.radiusY:Number.isFinite(c.width)&&Number.isFinite(c.height)?Math.PI*c.width*c.height/4:null;
+   if(area!==null)c.maxReportedArea=Math.max(c.maxReportedArea,area);
+   if(end){c.status='ended';c.endT=t;}else if(cancel){c.status='cancelled';c.endT=t;}else c.status='observed';
+   if(this.contacts.size>192){const removable=[...this.contacts].find(([,v])=>v.status!=='observed');this.contacts.delete(removable?removable[0]:this.contacts.keys().next().value);}
+  }
+ }
+ snapshot(t){
+  const all=[...this.contacts.values()].filter(c=>c.type!=='pen'&&c.type!=='stylus'&&(c.status==='observed'||t-c.lastT<=10000)).sort((a,b)=>(a.startT??a.firstObservedT)-(b.startT??b.firstObservedT));
+  return {windowStartT:Math.max(0,t-10000),physicalContactIsUnknown:true,totalRelevantContacts:all.length,truncated:all.length>32,contacts:all.slice(-32).map(c=>({...c,ageMs:c.startT===null?null:t-c.startT,msSinceLastNotification:t-c.lastT}))};
+ }
+}
+root.ContactHistory=ContactHistory;if(typeof module!=='undefined')module.exports=ContactHistory;
+})(globalThis);
+</script><script>(function(){
+'use strict';
+const VERSION='1.3.1',LIMIT=120000,POINT_LIMIT=60000,MOVE_INTERVAL=20,DURATION=180000,PREROLL=3000;
+const $=id=>document.getElementById(id),canvas=$('ink'),ctx=canvas.getContext('2d'),engine=new PenDiagnostic();
+let session=null,recording=false,timer=null,started=0,phase='idle',writingStart=null,history=new ContactHistory(),seq=0,lastMove=new Map(),boundFamily=null;
+let strokes=[],current=null,pointCount=0,transform={width:1,height:1,dpr:1};const captures=new Set();
+function now(){return Math.round((performance.now()-started)*10)/10;}
+function options(){const preset=$('preset').value;return {preset,input:$('input').value,penOnly:$('input').value==='pen',earlyEnd:false,blanketTouchCancel:false,eventFamily:preset==='touch-only'?'touch':'pointer',explicitCapture:preset==='pointer-capture',gesturePolicy:$('gestures').value,backgroundStartPrevention:$('gestures').value==='early',backgroundTouchAction:$('gestures').value!=='minimal'?'none':'auto'};}
+function append(entry){if(!recording||!session)return;if(session.events.length>=LIMIT){session.dropped++;return;}session.events.push({seq:++seq,t:now(),phase,...entry});}
+function role(target){if(target===canvas||target?.closest?.('#square'))return 'square';if(target?.closest?.('button,select,input,a'))return 'control';if(target?.closest?.('.rest.left'))return 'left-rest';if(target?.closest?.('.rest.right'))return 'right-rest';if(target?.closest?.('#surface'))return 'background';return 'outside-surface';}
+function zone(x,y){const r=canvas.getBoundingClientRect();if(y<r.top)return 'above-square';if(y>r.top+r.height)return 'below-square';if(x<r.left)return 'left-of-square';if(x>r.left+r.width)return 'right-of-square';return 'inside-square';}
+function position(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};}
+function plot(p,color,previous){ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';const x=p.x*transform.width,y=p.y*transform.height;ctx.beginPath();if(previous){ctx.moveTo(previous.x*transform.width,previous.y*transform.height);ctx.lineTo(x,y);ctx.stroke();}else{ctx.arc(x,y,1.5,0,Math.PI*2);ctx.fill();}}
+function visibleLength(a,b){let lo=0,hi=1;const dx=b.x-a.x,dy=b.y-a.y;for(const [p,q]of [[-dx,a.x],[dx,1-a.x],[-dy,a.y],[dy,1-a.y]]){if(p===0){if(q<0)return 0;continue;}const t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return 0;}return Math.hypot(dx*transform.width,dy*transform.height)*(hi-lo);}
+function addPoints(events){if(!current)return;for(const e of events){if(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY))continue;if(pointCount>=POINT_LIMIT){session.inkLimitReached=true;return;}const p=position(e),previous=current.points.at(-1);if(previous&&Math.hypot(p.x-previous.x,p.y-previous.y)<.0005)continue;plot(p,current.color,previous);if(previous)current.visibleLengthPx+=visibleLength(previous,p);current.points.push(p);pointCount++;current.pointCount++;current.lastPointT=now();}}
+function release(id){if(!captures.delete(id))return;try{canvas.releasePointerCapture(id);}catch{}}
+function summary(s){return {id:s.id,pointerId:s.pointerId,inputSource:s.inputSource,type:s.type,startT:s.startT,endT:s.endT,durationMs:s.endT-s.startT,status:s.status,endReason:s.endReason,pointCount:s.pointCount,visibleLengthPx:Math.round(s.visibleLengthPx*10)/10,inkClassification:s.visibleLengthPx>=12&&s.pointCount>=3?'line':'dot-or-short',prehistoryWindow:[Math.max(0,s.startT-10000),s.startT],eventSeqAtStart:s.eventSeqAtStart,contactsBefore:s.contactsBefore,contactsAfter:s.contactsAfter};}
+function closeStroke(status,reason){if(!current)return;current.status=status;current.endReason=reason;current.endT=now();current.contactsAfter=history.snapshot(current.endT);const item=summary(current);session.strokes.push(item);append({kind:'stroke-result',strokeId:item.id,status,inkClassification:item.inkClassification,visibleLengthPx:item.visibleLengthPx});current=null;}
+engine.callbacks={
+ log(entry){if(entry.action==='draw'||entry.action==='hold')return;append({kind:'decision',...entry});},
+ begin(e){const t=now();current={id:session.strokes.length+1,pointerId:e.pointerId,type:e.pointerType,inputSource:e.inputSource||'pointer',color:e.pointerType==='pen'?'#176baa':e.pointerType==='mouse'?'#68777a':'#ce7018',points:[],pointCount:0,visibleLengthPx:0,startT:t,eventSeqAtStart:seq,contactsBefore:history.snapshot(t)};strokes.push(current);addPoints([e]);append({kind:'stroke-start',strokeId:current.id,pointerId:e.pointerId,type:e.pointerType});if(options().explicitCapture&&e.inputSource!=='touch'){try{canvas.setPointerCapture(e.pointerId);captures.add(e.pointerId);append({kind:'capture-request',pointerId:e.pointerId});}catch(error){append({kind:'capture-error',error:error.name});}}},
+ points:addPoints,end(active){closeStroke('ended','contact-end');release(active.id);},cancel(active,reason){closeStroke('cancelled',reason);release(active.id);}
+};
+function resize(){engine.cancel('canvas-resize',null,performance.now());const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);transform={width:r.width,height:r.height,dpr};canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);for(const s of strokes){let previous=null;for(const p of s.points){plot(p,s.color,previous);previous=p;}}append({kind:'geometry',rect:{x:r.left,y:r.top,width:r.width,height:r.height},viewport:{width:innerWidth,height:innerHeight}});}
+function retainMove(key,t){const last=lastMove.get(key)??-Infinity;if(t-last<MOVE_INTERVAL){session.sampledOut++;return false;}lastMove.set(key,t);return true;}
+function pointerHandler(e){if(!recording)return;const t=now(),target=role(e.target),p={id:e.pointerId,type:e.pointerType,x:e.clientX,y:e.clientY,force:e.pressure,width:e.width,height:e.height,zone:zone(e.clientX,e.clientY)};
+ session.received.pointer[e.pointerType||'unknown']=(session.received.pointer[e.pointerType||'unknown']||0)+1;if(e.type==='pointercancel')session.received.cancel++;
+ if(!['gotpointercapture','lostpointercapture'].includes(e.type))history.observe('pointer',e.type,[p],t,target);
+ if(e.type!=='pointermove'||retainMove('p:'+e.pointerId,t))append({kind:'pointer',event:e.type,target,pointerId:e.pointerId,pointerType:e.pointerType,x:e.clientX,y:e.clientY,pressure:e.pressure,buttons:e.buttons,button:e.button,isPrimary:e.isPrimary,width:e.width,height:e.height,cancelable:e.cancelable,defaultPrevented:e.defaultPrevented,eventTime:e.timeStamp});
+ if(phase!=='free'||['gotpointercapture','lostpointercapture'].includes(e.type))return;
+ if((target==='square'||engine.active?.id===e.pointerId)&&e.cancelable)e.preventDefault();
+ let samples=[];if(e.type==='pointermove'&&engine.active?.id===e.pointerId){try{samples=Array.from(e.getCoalescedEvents?.()||[]).filter(p=>p.timeStamp<=e.timeStamp).sort((a,b)=>a.timeStamp-b.timeStamp).slice(-64);}catch{}}
+ engine.handle(e,target==='square',performance.now(),samples);
+}
+function touchValue(t){return {id:t.identifier,type:t.touchType||'unknown',force:t.force,x:t.clientX,y:t.clientY,radiusX:t.radiusX,radiusY:t.radiusY,reportedTarget:t.target?role(t.target):'unavailable',zone:zone(t.clientX,t.clientY)};}
+function touchHandler(e){if(!recording)return;const t=now(),target=role(e.target),changed=Array.from(e.changedTouches||[]),o=options(),inSquare=target==='square',activeChanged=changed.some(c=>c.identifier===engine.active?.id);
+ const multiMain=o.gesturePolicy!=='minimal'&&e.target?.closest?.('#surface')&&e.touches?.length>1;
+ const backgroundEarly=o.backgroundStartPrevention&&target!=='square'&&target!=='control';
+ const shouldCancel=['touchstart','touchmove'].includes(e.type)&&(inSquare||activeChanged||multiMain||backgroundEarly),before=e.defaultPrevented;
+ if(shouldCancel&&e.cancelable)e.preventDefault();
+ history.observe('touch',e.type,changed.map(touchValue),t,target);
+ history.observe('touch','touchsnapshot',Array.from(e.touches||[]).map(touchValue),t,target);
+ session.received.touchEvents++;session.received.stylusTouches+=changed.filter(c=>c.touchType==='stylus').length;if(e.type==='touchcancel')session.received.cancel++;
+ const recorded=e.type==='touchmove'?changed.filter(c=>retainMove('t:'+c.identifier,t)):changed;
+ if(recorded.length||e.type!=='touchmove')append({kind:'touch',event:e.type,target,totalTouches:e.touches?.length||0,changedCount:changed.length,cancelable:e.cancelable,defaultPreventedBefore:before,defaultPreventedAfter:e.defaultPrevented,appCancellation:shouldCancel?(backgroundEarly?'background-from-first-contact':multiMain?'writing-or-multitouch':'writing-gesture'):null,backgroundEarly:!!backgroundEarly,changed:recorded.map(touchValue),eventTime:e.timeStamp});
+ if(phase!=='free')return;
+ const mapped={touchstart:'pointerdown',touchmove:'pointermove',touchend:'pointerup',touchcancel:'pointercancel'}[e.type];
+ const ordered=e.type==='touchstart'?[...changed].sort((a,b)=>(b.touchType==='stylus')-(a.touchType==='stylus')):changed;
+ for(const c of ordered){const end=e.type==='touchend'||e.type==='touchcancel';engine.handle({type:mapped,inputSource:'touch',pointerId:c.identifier,pointerType:c.touchType==='stylus'?'pen':'touch',button:0,buttons:end?0:1,pressure:end?0:(Number.isFinite(c.force)?c.force:0),clientX:c.clientX,clientY:c.clientY,timeStamp:e.timeStamp},inSquare,performance.now());}
+}
+const pointerTypes=['pointerdown','pointermove','pointerup','pointercancel','gotpointercapture','lostpointercapture'],touchTypes=['touchstart','touchmove','touchend','touchcancel'];
+function bindFamily(family){if(boundFamily===family)return;if(boundFamily==='pointer')for(const type of pointerTypes)document.removeEventListener(type,pointerHandler,true);if(boundFamily==='touch')for(const type of touchTypes)document.removeEventListener(type,touchHandler,true);if(family==='pointer')for(const type of pointerTypes)document.addEventListener(type,pointerHandler,{capture:true,passive:false});if(family==='touch')for(const type of touchTypes)document.addEventListener(type,touchHandler,{capture:true,passive:false});boundFamily=family;}
+function configure(){engine.cancel('configuration-change',null,performance.now());engine.configure(options());document.body.classList.toggle('block-background',options().gesturePolicy!=='minimal');bindFamily(options().eventFamily);}
+for(const type of ['gesturestart','gesturechange'])document.addEventListener(type,e=>{if(options().gesturePolicy==='minimal')return;if(e.cancelable)e.preventDefault();append({kind:'gesture-blocked',event:type});},{capture:true,passive:false});
+function lock(value){for(const id of ['preset','gestures','input','start'])$(id).disabled=value;if(document.body.getAttribute?.('data-diagnostic-policy'))$('gestures').disabled=true;$('stop').disabled=!value;$('mark').disabled=!value;$('save').disabled=value||!session;}
+function update(){if(!session)return;const t=now();if(recording){if(phase==='countdown'&&t>=PREROLL){phase='free';writingStart=t;session.writingStartT=t;append({kind:'video-sync',cue:'green-recording-start'});$('sync').textContent='記録中';$('sync').className='running';$('instruction').textContent='手の置く順番や待ち時間を変えながら、自由に書いてください。';}else if(phase==='countdown'){$('sync').textContent=String(Math.max(1,Math.ceil((PREROLL-t)/1000)));}
+ $('elapsed').textContent=(writingStart===null?0:Math.min(DURATION,t-writingStart)/1000).toFixed(1)+' / 180秒';}
+ const penNotifications=session.options.eventFamily==='touch'?session.received.stylusTouches:session.received.pointer.pen||0;
+ $('penCount').textContent=penNotifications;$('lineCount').textContent=session.strokes.filter(s=>s.type==='pen'&&s.inkClassification==='line').length;$('shortCount').textContent=session.strokes.filter(s=>s.type==='pen'&&s.inkClassification!=='line').length;$('markCount').textContent=session.markers.length;
+ if(recording){if(session.dropped)stop('event-limit');else if(session.inkLimitReached)stop('ink-limit');else if(writingStart!==null&&t-writingStart>=DURATION)stop('time-limit');}}
+function start(){if(recording)return;
+ const visible=$('appVersion')?.textContent?.trim(),declared=document.body.getAttribute?.('data-diagnostic-build'),fixed=document.body.getAttribute?.('data-diagnostic-policy'),o=options();
+ if(visible!==VERSION||declared!=='pen-contact-1.3.1-20261212'||!['app','early'].includes(o.gesturePolicy)||(fixed&&fixed!==o.gesturePolicy)){
+  $('status').textContent='実行条件が一致しません';$('instruction').textContent='新しい単体HTMLを開き直してください。記録は開始していません。';return;
+ }
+ configure();history=new ContactHistory();engine.lastPen=-Infinity;engine.decisions={};strokes=[];current=null;pointCount=0;ctx.clearRect(0,0,transform.width,transform.height);seq=0;lastMove.clear();writingStart=null;started=performance.now();phase='countdown';const r=canvas.getBoundingClientRect();
+ session={format:'monji-pen-diagnostic',version:VERSION,protocol:'free-writing',startedAt:new Date().toISOString(),options:options(),buildVerification:{runtimeVersion:VERSION,displayedVersion:visible,build:declared,fixedPolicy:fixed||null,passed:true},observedEventFamilies:[boundFamily],environment:{userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,viewport:{width:innerWidth,height:innerHeight},screen:{width:screen.width,height:screen.height},dpr:devicePixelRatio,protocol:location.protocol,canvasRect:{x:r.left,y:r.top,width:r.width,height:r.height}},sampling:{moveIntervalMs:MOVE_INTERVAL,eventLimit:LIMIT,pointLimit:POINT_LIMIT},received:{pointer:{},touchEvents:0,stylusTouches:0,cancel:0},sampledOut:0,dropped:0,inkLimitReached:false,events:[],strokes:[],markers:[],interpretation:{contactsAreBrowserObservations:true,cancelDoesNotProvePhysicalLift:true,areaIsReportedProxy:true,missingPenEventsDoNotProveNoAttempt:true,lineThresholdCssPx:12,historyWindowMs:10000}};
+ recording=true;lock(true);$('status').textContent='● 記録中';$('sync').className='countdown';$('sync').textContent='3';$('result').textContent='手元動画には、この経過時間と両手・ペン先を入れてください。';$('instruction').textContent='３秒後、右上の合図が緑になったら自由に書き始めてください。';append({kind:'start'});update();timer=setInterval(update,250);}
+function stop(reason){if(!recording)return;engine.cancel('recording-stop',null,performance.now());append({kind:'stop',reason});session.durationMs=Math.round(now());session.writingDurationMs=writingStart===null?0:Math.round(now()-writingStart);session.endedAt=new Date().toISOString();session.stopReason=reason;session.decisions={...engine.decisions};session.finalContacts=history.snapshot(now());session.summary={penLines:session.strokes.filter(s=>s.type==='pen'&&s.inkClassification==='line').length,penShort:session.strokes.filter(s=>s.type==='pen'&&s.inkClassification!=='line').length,penCancelled:session.strokes.filter(s=>s.type==='pen'&&s.status==='cancelled').length,manualNoResponseMarkers:session.markers.length};recording=false;phase='stopped';clearInterval(timer);timer=null;lock(false);update();$('status').textContent='記録が終わりました';$('sync').textContent='終了';$('sync').className='';$('instruction').textContent='診断を保存し、手元動画と一緒に送ってください。';$('result').textContent=reason.includes('limit')&&reason!=='time-limit'?'記録上限に達したため停止しました。保存してください。':'線ありは描画処理の記録です。原因は動画と合わせて比較します。';}
+$('start').onclick=start;$('stop').onclick=()=>stop('manual');for(const id of ['preset','gestures','input'])$(id).onchange=configure;
+$('mark').onclick=()=>{if(!recording)return;const t=now(),m={id:session.markers.length+1,t,kind:'manual-no-response',meaning:'User marked after an attempted stroke; exact attempt time must be checked in video.',prehistoryWindow:[Math.max(0,t-10000),t],contacts:history.snapshot(t)};session.markers.push(m);append({kind:'manual-marker',markerId:m.id});update();};
+$('clear').onclick=()=>{engine.cancel('clear-ink',null,performance.now());strokes=[];ctx.clearRect(0,0,transform.width,transform.height);append({kind:'clear-visual-ink',note:'Recorded summaries and contacts retained.'});};
+$('save').onclick=()=>{if(recording||!session)return;const url=URL.createObjectURL(new Blob([JSON.stringify(session)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='pen-diagnostic-free-'+session.options.preset+'-'+session.options.gesturePolicy+'-'+session.startedAt.replace(/[:.]/g,'-')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop('page-hidden');});window.addEventListener('pagehide',()=>stop('pagehide'));new ResizeObserver(resize).observe(canvas);configure();if(document.body.getAttribute?.('data-diagnostic-policy'))$('gestures').disabled=true;resize();
+})();
+</script></body></html>
